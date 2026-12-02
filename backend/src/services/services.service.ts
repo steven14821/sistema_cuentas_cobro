@@ -263,7 +263,7 @@ export class ServicesService {
         numero_orden: numeroOrden,
         descripcion_especifica: descripcion,
         fotos,
-        valor_cobrado: valorBase + valorAdicional,
+        valor_cobrado: (dto as any).sin_tipo ? 0 : valorBase + valorAdicional,
         estado: isCorrection ? 'Observado' : 'Pendiente',
       },
       include: { tipos_servicio: true },

@@ -11,6 +11,7 @@ interface PegarTextoModalProps {
     tipo_servicio_id: string;
     descripcion_especifica: string;
     fotos: string[];
+    sin_tipo?: boolean;
   }) => Promise<unknown>;
   onDone: () => Promise<unknown>;
 }
@@ -166,6 +167,7 @@ export const PegarTextoModal: React.FC<PegarTextoModalProps> = ({
           tipo_servicio_id: order.tipo_servicio_id,
           descripcion_especifica: order.descripcion_especifica,
           fotos: [],
+          sin_tipo: true,
         });
         created++;
       } catch (err) {

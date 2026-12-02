@@ -1134,6 +1134,11 @@ export const TechnicianPortal = () => {
                               Eliminar
                             </button>
                           )}
+                          {puedeEditar && !radicada && (
+                            <button type="button" onClick={() => startCorrection(g.servicioPrincipal)} className="order-card-correct">
+                              <Edit2 size={13} /> Editar
+                            </button>
+                          )}
                           {enCorreccion && ['Observado', 'Rechazado'].includes(g.servicioPrincipal.estado) && (
                             <button type="button" onClick={() => startCorrection(g.servicioPrincipal)} className="order-card-correct">
                               <Edit2 size={13} /> Editar orden
@@ -1178,9 +1183,14 @@ export const TechnicianPortal = () => {
                     )}
                     <div className="order-card-actions">
                       {puedeEditar && !radicada && (
-                        <button type="button" onClick={() => handleEliminarOrden(g)} className="order-card-delete">
-                          <Trash2 size={14} /> Eliminar
-                        </button>
+                        <>
+                          <button type="button" onClick={() => handleEliminarOrden(g)} className="order-card-delete">
+                            <Trash2 size={14} /> Eliminar
+                          </button>
+                          <button type="button" onClick={() => startCorrection(g.servicioPrincipal)} className="order-card-correct">
+                            <Edit2 size={14} /> Editar
+                          </button>
+                        </>
                       )}
                       {enCorreccion && ['Observado', 'Rechazado'].includes(g.servicioPrincipal.estado) && (
                         <button type="button" onClick={() => startCorrection(g.servicioPrincipal)} className="order-card-correct">
