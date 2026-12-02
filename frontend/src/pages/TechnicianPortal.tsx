@@ -1,5 +1,6 @@
 import { DatosCobroModal } from '../components/DatosCobroModal';
 import { PdfDatosModal } from '../components/PdfDatosModal';
+import { PegarTextoModal } from '../components/PegarTextoModal';
 import type { DatosCobroApi } from '../services/technicianApi';
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { MainLayout } from '../layouts/MainLayout';
@@ -23,7 +24,7 @@ import {
   totalOPorDefinir,
 } from '../lib/valorAdmin';
 import { esNeveconManoAManoTipo, preguntaPorAyudante } from '../lib/ayudante';
-import { AlertTriangle, CheckCircle2, Edit2, Plus, RotateCw, Send, Trash2, Truck, Wifi, WifiOff } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Edit2, FileText, Plus, RotateCw, Send, Trash2, Truck, Wifi, WifiOff } from 'lucide-react';
 import {
   compressPhoto,
   lugaresBucaramanga,
@@ -522,6 +523,7 @@ export const TechnicianPortal = () => {
 
   // ---- PDF ----
   const [pendingPdfTarget, setPendingPdfTarget] = useState<'actual' | CuentaApi | null>(null);
+  const [showTextModal, setShowTextModal] = useState(false);
 
   const handleDescargarActual = () => {
     setPendingPdfTarget('actual');
@@ -814,30 +816,55 @@ export const TechnicianPortal = () => {
                 </div>
               )}
               {puedeEditar && !radicada && (
-                <button
-                  onClick={() => {
-                    setShowModal(true);
-                    refreshTiposIfStale();
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    backgroundColor: 'var(--blue-solid)',
-                    color: 'var(--on-accent)',
-                    border: 'none',
-                    padding: '12px 20px',
-                    borderRadius: '14px',
-                    fontSize: '15px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(0, 113, 227, 0.25)',
-                    transition: 'transform 0.15s ease, background-color 0.15s ease'
-                  }}
-                >
-                  <Plus size={18} />
-                  Agregar Servicio
-                </button>
+                <>
+                  <button
+                    onClick={() => {
+                      setShowTextModal(true);
+                      refreshTiposIfStale();
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      backgroundColor: 'var(--surface)',
+                      color: 'var(--blue-solid)',
+                      border: '1.5px solid var(--blue-solid)',
+                      padding: '11px 16px',
+                      borderRadius: '14px',
+                      fontSize: '14px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      transition: 'transform 0.15s ease, background-color 0.15s ease'
+                    }}
+                  >
+                    <FileText size={17} />
+                    Pegar texto
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowModal(true);
+                      refreshTiposIfStale();
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      backgroundColor: 'var(--blue-solid)',
+                      color: 'var(--on-accent)',
+                      border: 'none',
+                      padding: '12px 20px',
+                      borderRadius: '14px',
+                      fontSize: '15px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 14px rgba(0, 113, 227, 0.25)',
+                      transition: 'transform 0.15s ease, background-color 0.15s ease'
+                    }}
+                  >
+                    <Plus size={18} />
+                    Agregar Servicio
+                  </button>
+                </>
               )}
             </div>
           ) : (
@@ -1528,6 +1555,13 @@ export const TechnicianPortal = () => {
         open={pendingPdfTarget !== null}
         onClose={() => setPendingPdfTarget(null)}
         onConfirm={handleConfirmPdf}
+      />
+      <PegarTextoModal
+        open={showTextModal}
+        onClose={() => setShowTextModal(false)}
+        tipos={tipos}
+        onCreateOrder={createServiceWithOfflineSupport}
+        onDone={loadAccount}
       />
     </MainLayout>
   );
