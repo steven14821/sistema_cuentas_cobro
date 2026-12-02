@@ -41,80 +41,56 @@ function normalizeText(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-function extractKeywords(rawSegment: string, orderDigits: string): string {
-  // Quitar el número de orden, prefijos BUC-/CUC-, teléfonos largos, fechas y horas
-  let cleaned = rawSegment
+function extractShortDescription(rawSegment: string, orderDigits: string): string {
+  const cleaned = rawSegment
     .replace(new RegExp(`(?:T-)?(?:BUC-|CUC-)?${orderDigits}`, 'gi'), ' ')
     .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ')
     .replace(/\b\d{1,2}:\d{2}(?:\s*[ap]m)?\b/gi, ' ')
-    .replace(/\b3\d{9}\b/g, ' ') // celulares Colombia
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ');
+    .replace(/\b3\d{9}\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  const tokens = cleaned
-    .split(/\s+/)
-    .map((t) => t.trim())
-    .filter((t) => {
-      if (!t || t.length < 2) return false;
-      const norm = normalizeText(t);
-      if (STOP_WORDS.has(norm)) return false;
-      if (/^\d{5,}$/.test(norm)) return false;
-      return true;
-    });
+  // Buscar frases cortas típicas de lo que pasó
+  const patterns = [
+    /(?:cambio|reemplazo|instalaci[oó]n|revisi[oó]n|reparaci[oó]n|mantenimiento|limpieza|ajuste|carga)\s+(?:de\s+)?[a-záéíóúñ0-9\s]{2,35}/gi,
+    /(?:equipo\s+)?(?:queda\s+)?funciona(?:ndo)?\s+(?:correctamente|bien|normal)/gi,
+    /sin\s+fallas?/gi,
+    /no\s+(?:enciende|prende|enfr[ií]a|centrifuga|calienta|da\s+imagen)/gi,
+  ];
 
-  // Deduplicar conservando orden
-  const seen = new Set<string>();
-  const unique: string[] = [];
-  for (const token of tokens) {
-    const norm = normalizeText(token);
-    if (!seen.has(norm)) {
-      seen.add(norm);
-      unique.push(token);
-    }
-  }
-
-  const result = unique.slice(0, 8).join(' ').trim();
-  if (!result) return 'Servicio técnico';
-  return result.charAt(0).toUpperCase() + result.slice(1);
-}
-
-function matchTipoServicio(segment: string, tipos: TipoServicioApi[]): TipoServicioApi | undefined {
-  const activos = tipos.filter(
-    (t) => t.activo !== false && !normalizeText(t.nombre).startsWith('traslado'),
-  );
-  if (activos.length === 0) return tipos[0];
-
-  const normSeg = normalizeText(segment);
-  const marcas = ['samsung', 'hisense', 'hyundai', 'tcl', 'zurich'];
-  const detectedBrand = marcas.find((m) => normSeg.includes(m));
-
-  const candidates = detectedBrand
-    ? activos.filter((t) => normalizeText(t.nombre).startsWith(`${detectedBrand}:`))
-    : activos;
-  const pool = candidates.length > 0 ? candidates : activos;
-
-  const segWords = new Set(
-    normSeg.split(/\s+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w)),
-  );
-
-  let best = pool[0];
-  let bestScore = -1;
-
-  for (const tipo of pool) {
-    const tipoNorm = normalizeText(tipo.nombre);
-    const tipoWords = tipoNorm.split(/[\s:]+/).filter((w) => w.length >= 3);
-    let score = 0;
-    for (const w of tipoWords) {
-      if (segWords.has(w) || normSeg.includes(w)) {
-        score += 2;
+  const found: string[] = [];
+  for (const re of patterns) {
+    const matches = cleaned.match(re);
+    if (matches) {
+      for (const m of matches) {
+        const phrase = m.trim().replace(/[.,;:]+$/, '');
+        if (phrase && !found.some((f) => normalizeText(f) === normalizeText(phrase))) {
+          found.push(phrase.charAt(0).toUpperCase() + phrase.slice(1));
+        }
       }
     }
-    if (score > bestScore) {
-      bestScore = score;
-      best = tipo;
-    }
   }
 
-  return best;
+  if (found.length > 0) {
+    return found.slice(0, 2).join(', ');
+  }
+
+  // Fallback corto si no coincide con patrón
+  const words = cleaned
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(normalizeText(w)) && !/^\d{5,}$/.test(w));
+
+  const short = words.slice(0, 5).join(' ').trim();
+  if (!short) return 'Servicio técnico';
+  return short.charAt(0).toUpperCase() + short.slice(1);
+}
+
+function getPlaceholderTipo(tipos: TipoServicioApi[]): TipoServicioApi | undefined {
+  return (
+    tipos.find((t) => t.activo !== false && !normalizeText(t.nombre).startsWith('traslado')) ??
+    tipos[0]
+  );
 }
 
 function parseOrdersFromText(text: string, tipos: TipoServicioApi[]): ParsedOrder[] {
@@ -145,14 +121,14 @@ function parseOrdersFromText(text: string, tipos: TipoServicioApi[]): ParsedOrde
     const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
     const segment = text.slice(start, end).trim();
 
-    const tipo = matchTipoServicio(segment, tipos);
-    if (!tipo) continue;
+    const placeholderTipo = getPlaceholderTipo(tipos);
+    if (!placeholderTipo) continue;
 
     parsed.push({
       numero_orden: current.digits,
-      tipo_servicio_id: tipo.id,
-      tipo_nombre: tipo.nombre,
-      descripcion_especifica: extractKeywords(segment, current.digits),
+      tipo_servicio_id: placeholderTipo.id,
+      tipo_nombre: 'Pendiente de elegir tipo (editar)',
+      descripcion_especifica: extractShortDescription(segment, current.digits),
     });
   }
 
