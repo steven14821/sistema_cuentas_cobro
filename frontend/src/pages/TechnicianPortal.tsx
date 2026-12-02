@@ -1061,7 +1061,11 @@ export const TechnicianPortal = () => {
                         </td>
                         <td style={{ padding: '16px 0', fontSize: '14px' }}>
                           <div style={{ fontWeight: '600', color: 'var(--ink)' }}>
-                            {g.servicioPrincipal.tipo_servicio_nombre ?? 'Servicio Técnico'}
+                            {Number(g.servicioPrincipal.valor_cobrado) === 0 &&
+                            !g.servicioPrincipal.requiere_valor_admin &&
+                            !g.servicioPrincipal.ultima_observacion?.startsWith('[SIN PAGO]')
+                              ? 'Sin tipo (editar)'
+                              : (g.servicioPrincipal.tipo_servicio_nombre ?? 'Servicio Técnico')}
                           </div>
                           {g.traslado && (
                             <div style={{
@@ -1164,7 +1168,13 @@ export const TechnicianPortal = () => {
                         {totalOPorDefinir(g.totalValor, servicioSinValorAdmin(g.servicioPrincipal))}
                       </strong>
                     </div>
-                    <div className="order-card-type">{g.servicioPrincipal.tipo_servicio_nombre ?? 'Servicio Técnico'}</div>
+                    <div className="order-card-type">
+                      {Number(g.servicioPrincipal.valor_cobrado) === 0 &&
+                      !g.servicioPrincipal.requiere_valor_admin &&
+                      !g.servicioPrincipal.ultima_observacion?.startsWith('[SIN PAGO]')
+                        ? 'Sin tipo (editar)'
+                        : (g.servicioPrincipal.tipo_servicio_nombre ?? 'Servicio Técnico')}
+                    </div>
                     {g.traslado && <div className="order-card-transfer"><Truck size={14} /> {g.traslado.descripcion_especifica ?? 'Traslado incluido'}</div>}
                     <p className="order-card-description">{g.servicioPrincipal.descripcion_especifica || 'Sin descripción'}</p>
                     {g.servicioObservado?.ultima_observacion && (
