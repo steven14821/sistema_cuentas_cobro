@@ -6,14 +6,7 @@ interface PegarTextoModalProps {
   open: boolean;
   onClose: () => void;
   tipos: TipoServicioApi[];
-  onCreateOrder: (payload: {
-    numero_orden: string;
-    tipo_servicio_id: string;
-    descripcion_especifica: string;
-    fotos: string[];
-    sin_tipo?: boolean;
-  }) => Promise<unknown>;
-  onDone: () => Promise<unknown>;
+  onStartQueue: (orders: Array<{ numero_orden: string; descripcion_especifica: string }>) => void;
 }
 
 interface ParsedOrder {
@@ -140,54 +133,24 @@ export const PegarTextoModal: React.FC<PegarTextoModalProps> = ({
   open,
   onClose,
   tipos,
-  onCreateOrder,
-  onDone,
+  onStartQueue,
 }) => {
   const [rawText, setRawText] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const parsedOrders = useMemo(() => parseOrdersFromText(rawText, tipos), [rawText, tipos]);
 
   if (!open) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (parsedOrders.length === 0) return;
-
-    setSaving(true);
-    setError(null);
-    let created = 0;
-    const errors: string[] = [];
-
-    for (const order of parsedOrders) {
-      try {
-        await onCreateOrder({
-          numero_orden: order.numero_orden,
-          tipo_servicio_id: order.tipo_servicio_id,
-          descripcion_especifica: order.descripcion_especifica,
-          fotos: [],
-          sin_tipo: true,
-        });
-        created++;
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Error al crear';
-        errors.push(`Orden ${order.numero_orden}: ${msg}`);
-      }
-    }
-
-    if (created > 0) {
-      await onDone();
-    }
-
-    setSaving(false);
-
-    if (errors.length > 0) {
-      setError(`Se crearon ${created} orden(es). Errores: ${errors.join(' · ')}`);
-    } else {
-      setRawText('');
-      onClose();
-    }
+    const queue = parsedOrders.map((o) => ({
+      numero_orden: o.numero_orden,
+      descripcion_especifica: o.descripcion_especifica,
+    }));
+    setRawText('');
+    onClose();
+    onStartQueue(queue);
   };
 
   return (
@@ -229,7 +192,6 @@ export const PegarTextoModal: React.FC<PegarTextoModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            disabled={saving}
             aria-label="Cerrar"
             style={{
               background: 'transparent',
@@ -253,7 +215,6 @@ export const PegarTextoModal: React.FC<PegarTextoModalProps> = ({
             rows={6}
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
-            disabled={saving}
             placeholder={'Ejemplo:\n41728391 Samsung cambio de panel TV 55\n41728402 Hisense instalacion lavadora'}
             autoFocus
             style={{
@@ -297,26 +258,10 @@ export const PegarTextoModal: React.FC<PegarTextoModalProps> = ({
             </div>
           )}
 
-          {error && (
-            <div
-              role="alert"
-              style={{
-                padding: '10px 12px',
-                borderRadius: '8px',
-                background: 'var(--danger-bg, rgba(239, 68, 68, 0.1))',
-                color: 'var(--danger-text, #dc2626)',
-                fontSize: '12px',
-              }}
-            >
-              {error}
-            </div>
-          )}
-
           <div style={{ display: 'flex', gap: '10px' }}>
             <button
               type="button"
               onClick={onClose}
-              disabled={saving}
               style={{
                 flex: 1,
                 padding: '10px',
@@ -333,7 +278,7 @@ export const PegarTextoModal: React.FC<PegarTextoModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={saving || parsedOrders.length === 0}
+              disabled={parsedOrders.length === 0}
               style={{
                 flex: 1,
                 padding: '10px',
@@ -342,12 +287,12 @@ export const PegarTextoModal: React.FC<PegarTextoModalProps> = ({
                 background: 'var(--blue-solid, #2563eb)',
                 color: '#fff',
                 fontWeight: 600,
-                cursor: saving || parsedOrders.length === 0 ? 'not-allowed' : 'pointer',
-                opacity: saving || parsedOrders.length === 0 ? 0.6 : 1,
+                cursor: parsedOrders.length === 0 ? 'not-allowed' : 'pointer',
+                opacity: parsedOrders.length === 0 ? 0.6 : 1,
                 fontSize: '13px',
               }}
             >
-              {saving ? 'Creando órdenes…' : `Crear ${parsedOrders.length || ''} orden(es)`}
+              {`Continuar (${parsedOrders.length || 0} orden${parsedOrders.length === 1 ? '' : 'es'})`}
             </button>
           </div>
         </form>

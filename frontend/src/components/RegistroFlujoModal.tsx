@@ -78,6 +78,7 @@ export const RegistroFlujoModal = ({
   recentOrders = [],
   existingOrders = [],
   currentServices = [],
+  prefill = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -99,15 +100,16 @@ export const RegistroFlujoModal = ({
   recentOrders?: string[];
   existingOrders?: string[];
   currentServices?: ServiceApi[];
+  prefill?: { numero_orden: string; descripcion_especifica: string } | null;
 }) => {
   const { user } = useAuth();
   const sede = (user?.sede ?? 'Bucaramanga').toLowerCase().includes('cuc') ? 'Cúcuta' : 'Bucaramanga';
 
   const [paso, setPaso] = useState<Paso>({ kind: 'servicio' });
-  const [numeroOrden, setNumeroOrden] = useState('');
+  const [numeroOrden, setNumeroOrden] = useState(prefill?.numero_orden ?? '');
   const [marcaSeleccionada, setMarcaSeleccionada] = useState<MarcaOption>('SAMSUNG');
   const [tipoId, setTipoId] = useState('');
-  const [descripcion, setDescripcion] = useState('');
+  const [descripcion, setDescripcion] = useState(prefill?.descripcion_especifica ?? '');
   const [desmontoPuertas, setDesmontoPuertas] = useState(false);
   const [puertasNeveconAntiguo, setPuertasNeveconAntiguo] = useState(0);
   const [puertasNeveconNuevo, setPuertasNeveconNuevo] = useState(0);

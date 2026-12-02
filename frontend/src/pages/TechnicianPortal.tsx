@@ -524,6 +524,7 @@ export const TechnicianPortal = () => {
   // ---- PDF ----
   const [pendingPdfTarget, setPendingPdfTarget] = useState<'actual' | CuentaApi | null>(null);
   const [showTextModal, setShowTextModal] = useState(false);
+  const [textOrderQueue, setTextOrderQueue] = useState<Array<{ numero_orden: string; descripcion_especifica: string }>>([]);
 
   const handleDescargarActual = () => {
     setPendingPdfTarget('actual');
@@ -614,7 +615,12 @@ export const TechnicianPortal = () => {
   // ---- Acciones ----
 
   const closeModal = () => {
-    setShowModal(false);
+    if (textOrderQueue.length > 1) {
+      setTextOrderQueue((prev) => prev.slice(1));
+    } else {
+      setTextOrderQueue([]);
+      setShowModal(false);
+    }
     if (navigator.onLine) {
       loadAccount().catch((err) => setLoadError(err instanceof Error ? err.message : 'No se pudo actualizar la cuenta.'));
     }
@@ -1345,8 +1351,10 @@ export const TechnicianPortal = () => {
         {/* Modal de registro */}
         {showModal && (
           <RegistroFlujoModal
+            key={textOrderQueue[0]?.numero_orden ?? 'new'}
             open={showModal}
             onClose={closeModal}
+            prefill={textOrderQueue[0] ?? null}
             types={tipos}
             recentOrders={ordenesRecientes}
             existingOrders={ordenesExistentes}
@@ -1580,8 +1588,10 @@ export const TechnicianPortal = () => {
         open={showTextModal}
         onClose={() => setShowTextModal(false)}
         tipos={tipos}
-        onCreateOrder={createServiceWithOfflineSupport}
-        onDone={loadAccount}
+        onStartQueue={(orders) => {
+          setTextOrderQueue(orders);
+          setShowModal(true);
+        }}
       />
     </MainLayout>
   );
