@@ -165,14 +165,13 @@ describe('AdminService — deleteUser', () => {
         where: { id: 'service-zurich' },
         data: expect.objectContaining({ valor_cobrado: 80_000 }),
       }));
-      expect(prisma.servicios.update).toHaveBeenCalledWith(expect.objectContaining({
+      expect(prisma.servicios.update).not.toHaveBeenCalledWith(expect.objectContaining({
         where: { id: 'transfer-1' },
-        data: expect.objectContaining({ valor_cobrado: 88_000 }),
       }));
       expect(prisma.cuentas_cobro.update).toHaveBeenCalledWith(expect.objectContaining({
         data: { firma_tecnico: null, fecha_firma: null },
       }));
-      expect(prisma.auditoria_servicios.create).toHaveBeenCalledTimes(2);
+      expect(prisma.auditoria_servicios.create).toHaveBeenCalledTimes(1);
     });
 
     it('no toca el traslado cuando su tarifa no depende del valor del servicio', async () => {

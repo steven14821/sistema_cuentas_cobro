@@ -334,8 +334,6 @@ export class AdminService {
         data: { firma_tecnico: null, fecha_firma: null },
       });
 
-      await this.revalueLinkedTransfer(tx, servicio, valorAnterior, valorCobrado, adminId);
-
       return this.serializeServicio(updated);
     });
   }
