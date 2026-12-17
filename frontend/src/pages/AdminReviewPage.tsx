@@ -13,7 +13,7 @@ import { UserList } from '../components/UserList';
 import { UserCreateModal } from '../components/UserCreateModal';
 import { ExceptionModal } from '../components/ExceptionModal';
 import { EstadoBadge } from '../components/EstadoBadge';
-import { formatCOP, nombreMes, formatFechaColombia, isExcepcionVigente, getColombiaToday, getPeriodoARadicar } from '../lib/period';
+import { formatCOP, nombreMes, formatFechaColombia, isExcepcionVigente } from '../lib/period';
 
 type Tab = 'cuentas' | 'usuarios' | 'excepciones';
 
@@ -66,8 +66,15 @@ export const AdminReviewPage = () => {
     setDataLoading(true);
     setDataError(null);
     try {
-      const periodoAnterior = getPeriodoARadicar(getColombiaToday());
-      setAccounts(await reviewApi.getAccounts({ mes: periodoAnterior.mes, anio: periodoAnterior.anio }));
+      const allAccounts = await reviewApi.getAccounts();
+      if (allAccounts.length === 0) {
+        setAccounts([]);
+      } else {
+        const latest = allAccounts.reduce((max, a) =>
+          a.anio > max.anio || (a.anio === max.anio && a.mes > max.mes) ? a : max,
+        );
+        setAccounts(allAccounts.filter((a) => a.anio === latest.anio && a.mes === latest.mes));
+      }
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'No se pudieron cargar las cuentas.');
     } finally {
